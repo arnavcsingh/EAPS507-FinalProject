@@ -1,0 +1,18 @@
+.venv*/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+*.egg-info/
+data/*.nc
+data/*.gz
+data/*.part
+data/*.tmp
+build/
+dist/
+
+# Keep local write-ups untracked; retain only the root project README.
+*.md
+!/README.md
+/docs/
+/presentation/

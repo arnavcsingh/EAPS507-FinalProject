@@ -1,0 +1,9 @@
+# Exact versions will be recorded after validating the Python 3.12 environment.
+numpy
+pandas
+xarray
+matplotlib
+netCDF4
+pytest
+jupyter
+nbconvert
