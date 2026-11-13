@@ -1,0 +1,14 @@
+{
+  "product": "GISTEMP v4 Land-Ocean Temperature Index, ERSSTv5, 1200 km smoothing",
+  "source_page": "https://data.giss.nasa.gov/gistemp/data_v4.html",
+  "download_url": "https://data.giss.nasa.gov/pub/gistemp/gistemp1200_GHCNv4_ERSSTv5.nc.gz",
+  "retrieved_utc": "2026-12-08T03:26:21.881048+00:00",
+  "local_filename": "gistemp1200_GHCNv4_ERSSTv5.nc",
+  "sha256_netcdf": "7b21e3f9a7293d858d9eaa9da4cfbecc1f0412ae4971043624c394f7a493b853",
+  "sha256_download_gzip": "f7788db9044d0f0e3f9561ad5d0fd82e59cdfdb82ea8a10244f78f2cb032a3c7",
+  "netcdf_bytes": 57112124,
+  "http_last_modified": "Tue, 10 Nov 2026 13:55:43 GMT",
+  "http_etag": "\"18afcf7-65fec6f43f292\"",
+  "citation": "GISTEMP Team, 2026: GISS Surface Temperature Analysis (GISTEMP), version 4. NASA Goddard Institute for Space Studies. https://data.giss.nasa.gov/gistemp/ (access date: retrieved_utc).",
+  "publication": "Lenssen et al. (2024), A GISTEMPv4 observational uncertainty ensemble, JGR Atmospheres 129, e2023JD040179. doi:10.1029/2023JD040179"
+}
