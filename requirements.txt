@@ -1,9 +1,9 @@
-# Exact versions will be recorded after validating the Python 3.12 environment.
-numpy
-pandas
-xarray
-matplotlib
-netCDF4
-pytest
-jupyter
-nbconvert
+# Validated using Python 3.12.16. Jupyter installs the notebook kernel tools.
+numpy==2.5.5
+pandas==3.1.2
+xarray==2026.12.0
+matplotlib==3.11.2
+netCDF4==1.7.5.1.post1
+pytest==9.2.0
+jupyter==1.1.1
+nbconvert==7.17.2
