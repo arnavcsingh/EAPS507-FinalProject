@@ -54,3 +54,49 @@ def subset_region(data, lat_bounds, lon_bounds, start, end):
     if any(selected.sizes[name] == 0 for name in ("lat", "lon", "time")):
         raise ValueError("Region or date selection is empty")
     return selected
+
+
+def annual_mean(data):
+    """Return equal-month annual means, retaining all non-time dimensions.
+
+    ``data`` must have one timestamp per month in consecutive complete calendar
+    years. Raises ValueError for missing/duplicate/unsorted months or partial
+    years. A cell-year with any NaN or infinity returns NaN, rather than a mean
+    of fewer than 12 months. Uses float64 accumulation and retains input units.
+    """
+    if "time" not in data.dims or data.sizes["time"] == 0:
+        raise ValueError("A nonempty time dimension is required")
+    months = pd.DatetimeIndex(data.time.values).to_period("M")
+    if months.hasnans or not months.is_unique or not months.is_monotonic_increasing:
+        raise ValueError("Monthly timestamps must be finite, unique and ordered")
+    expected = pd.period_range(f"{months[0].year}-01", f"{months[-1].year}-12", freq="M")
+    if not months.equals(expected):
+        raise ValueError("Require consecutive months in complete calendar years")
+    finite = data.astype("float64").where(np.isfinite(data))
+    counts = finite.groupby("time.year").count("time")
+    result = finite.groupby("time.year").mean("time", skipna=False).where(counts == 12)
+    result.attrs = dict(data.attrs)
+    result.attrs["cell_methods"] = "time: mean (equal monthly weights; 12 valid months required)"
+    return result
+
+
+def regional_mean(data):
+    """Return a cosine(latitude) weighted mean over ``lat`` and ``lon``.
+
+    Accepts a DataArray on a regular latitude/longitude grid; preserves other
+    dimensions and input anomaly units. Raises ValueError for absent/invalid
+    spatial coordinates. NaN cells are excluded and weights renormalized per
+    slice; an entirely missing slice returns NaN. The caller must apply a
+    fixed spatial mask before comparing time slices with incomplete coverage.
+    """
+    for name in ("lat", "lon"):
+        if name not in data.dims or data.sizes[name] == 0 or data[name].dims != (name,):
+            raise ValueError(f"A nonempty one-dimensional {name} coordinate is required")
+        if not np.isfinite(data[name]).all() or not data.get_index(name).is_unique:
+            raise ValueError(f"Invalid {name} coordinates")
+    if bool((abs(data.lat) >= 90).any()):
+        raise ValueError("Latitude centers must lie strictly between -90 and 90")
+    weights = np.cos(np.deg2rad(data.lat.astype("float64")))
+    result = data.where(np.isfinite(data)).weighted(weights).mean(("lat", "lon"), skipna=True)
+    result.attrs = dict(data.attrs)
+    return result

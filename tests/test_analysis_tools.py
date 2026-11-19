@@ -6,7 +6,7 @@ import pytest
 import xarray as xr
 from numpy.testing import assert_allclose, assert_array_equal
 
-from analysis_tools import subset_region
+from analysis_tools import annual_mean, regional_mean, subset_region
 
 
 def monthly_grid(years=1):
@@ -44,3 +44,62 @@ def test_subset_duplicate_normalized_longitudes():
     data = monthly_grid().assign_coords(lon=[0.0, 360.0])
     with pytest.raises(ValueError, match="Duplicate lon"):
         subset_region(data, (0, 60), (-180, 180), "2000-01", "2000-12")
+
+
+def test_annual_mean_known_values_and_dimensions():
+    data = monthly_grid(years=2)
+    annual = annual_mean(data)
+    # At the first cell, 0,4,...,44 average to 22, then 48,...,92 to 70.
+    assert_allclose(annual.values, [[[22, 23], [24, 25]], [[70, 71], [72, 73]]])
+    assert annual.dims == ("year", "lat", "lon")
+    assert_array_equal(annual.year, [2000, 2001])
+    assert annual.attrs["units"] == "K"
+
+
+@pytest.mark.parametrize("indices", [
+    list(range(11)),                         # partial calendar year
+    [0, 0] + list(range(2, 12)),              # duplicate January, missing February
+    list(range(12, 24)) + list(range(12)),    # unordered years
+    list(range(12)) + list(range(24, 36)),    # missing entire calendar year
+])
+def test_annual_mean_rejects_incomplete_or_duplicate_calendar(indices):
+    with pytest.raises(ValueError):
+        annual_mean(monthly_grid(years=3).isel(time=indices))
+
+
+def test_annual_mean_missing_cell_month_is_nan():
+    data = monthly_grid(years=2)
+    data.values[2, 0, 0] = np.nan
+    data.values[3, 1, 0] = np.inf
+    annual = annual_mean(data)
+    assert np.isnan(annual.sel(year=2000).values[0, 0])
+    assert np.isnan(annual.sel(year=2000).values[1, 0])
+    assert_allclose(annual.sel(year=2001), [[70, 71], [72, 73]])
+    assert annual.sel(year=2000).values[0, 1] == 23
+
+
+def test_regional_mean_vectorized_unequal_latitude_weights():
+    data = xr.DataArray(
+        [[[0., 0.], [6., 6.]], [[3., 3.], [9., 9.]]],
+        dims=("year", "lat", "lon"),
+        coords={"year": [2000, 2001], "lat": [0., 60.], "lon": [-100., -80.]},
+    )
+    # Latitude 60 has half the weight of latitude 0: expected means 2 and 5.
+    result = regional_mean(data)
+    assert_allclose(result, [2, 5], atol=1e-12)
+    assert result.dims == ("year",)
+    assert_array_equal(result.year, [2000, 2001])
+
+
+def test_regional_mean_nan_renormalizes_and_all_missing_stays_nan():
+    data = monthly_grid().isel(time=slice(0, 2))
+    data.values[0] = [[np.nan, np.nan], [6., 6.]]
+    data.values[1] = np.nan
+    result = regional_mean(data)
+    assert result.values[0] == 6
+    assert np.isnan(result.values[1])
+
+
+def test_regional_mean_invalid_latitude():
+    with pytest.raises(ValueError, match="Latitude centers"):
+        regional_mean(monthly_grid().assign_coords(lat=[0, 91]))
