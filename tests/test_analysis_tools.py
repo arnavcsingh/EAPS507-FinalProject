@@ -6,7 +6,7 @@ import pytest
 import xarray as xr
 from numpy.testing import assert_allclose, assert_array_equal
 
-from analysis_tools import annual_mean, regional_mean, subset_region
+from analysis_tools import annual_mean, period_difference, regional_mean, subset_region
 
 
 def monthly_grid(years=1):
@@ -103,3 +103,47 @@ def test_regional_mean_nan_renormalizes_and_all_missing_stays_nan():
 def test_regional_mean_invalid_latitude():
     with pytest.raises(ValueError, match="Latitude centers"):
         regional_mean(monthly_grid().assign_coords(lat=[0, 91]))
+
+
+def annual_grid():
+    return xr.DataArray(
+        [[[0., 1.], [2., 3.]], [[2., 3.], [4., 5.]],
+         [[5., 8.], [11., 14.]], [[7., 10.], [13., 16.]]],
+        dims=("year", "lat", "lon"),
+        coords={"year": [2000, 2001, 2002, 2003], "lat": [0., 60.], "lon": [-100., -80.]},
+        attrs={"units": "K"},
+    )
+
+
+def test_period_difference_known_grid_and_coordinates():
+    result = period_difference(annual_grid(), (2000, 2001), (2002, 2003))
+    assert_allclose(result, [[5., 7.], [9., 11.]])
+    assert result.dims == ("lat", "lon")
+    xr.testing.assert_equal(result.lat, annual_grid().lat)
+    xr.testing.assert_equal(result.lon, annual_grid().lon)
+    assert result.attrs["units"] == "K"
+
+
+@pytest.mark.parametrize("early,late", [
+    ((2001, 2000), (2002, 2003)),
+    ((1999, 2000), (2002, 2003)),
+    ((2000.0, 2001), (2002, 2003)),
+])
+def test_period_difference_invalid_year_bounds(early, late):
+    with pytest.raises(ValueError):
+        period_difference(annual_grid(), early, late)
+
+
+def test_period_difference_missing_internal_year_and_duplicate():
+    with pytest.raises(ValueError, match="Missing required years"):
+        period_difference(annual_grid().isel(year=[0, 2, 3]), (2000, 2001), (2002, 2003))
+    with pytest.raises(ValueError, match="Duplicate"):
+        period_difference(annual_grid().assign_coords(year=[2000, 2000, 2002, 2003]), (2000, 2001), (2002, 2003))
+
+
+def test_period_difference_missing_value_propagates():
+    data = annual_grid()
+    data.values[0, 0, 0] = np.nan
+    result = period_difference(data, (2000, 2001), (2002, 2003))
+    assert np.isnan(result.values[0, 0])
+    assert_allclose(result.values[1], [9., 11.])

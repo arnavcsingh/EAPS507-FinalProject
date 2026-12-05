@@ -1,0 +1,45 @@
+{
+  "data_sha256": "7b21e3f9a7293d858d9eaa9da4cfbecc1f0412ae4971043624c394f7a493b853",
+  "study_period": "1980-01 through 2025-12",
+  "months": 552,
+  "years": 46,
+  "retained_cells": 91,
+  "excluded_cells": 0,
+  "trend_C_per_decade": 0.24123586397443234,
+  "fitted_change_45_years_C": 1.0855613878849455,
+  "coldest_year": 1996,
+  "coldest_anomaly_C": -0.6368431991681323,
+  "warmest_year": 2012,
+  "warmest_anomaly_C": 2.2665026572416287,
+  "period_means": [
+    {
+      "period": "1980\u20131989",
+      "n_years": 10,
+      "mean_anomaly_C": 0.29459012280954033
+    },
+    {
+      "period": "1990\u20131999",
+      "n_years": 10,
+      "mean_anomaly_C": 0.48233079984126376
+    },
+    {
+      "period": "2000\u20132009",
+      "n_years": 10,
+      "mean_anomaly_C": 0.7449344823073318
+    },
+    {
+      "period": "2010\u20132019",
+      "n_years": 10,
+      "mean_anomaly_C": 0.8764672817844534
+    },
+    {
+      "period": "2020\u20132025",
+      "n_years": 6,
+      "mean_anomaly_C": 1.3989876762635574
+    }
+  ],
+  "recent_minus_early_regional_C": 0.9397388163488228,
+  "recent_minus_early_min_C": 0.5246666637559732,
+  "recent_minus_early_max_C": 1.2538333010549347,
+  "positive_change_cells": 91
+}

@@ -100,3 +100,36 @@ def regional_mean(data):
     result = data.where(np.isfinite(data)).weighted(weights).mean(("lat", "lon"), skipna=True)
     result.attrs = dict(data.attrs)
     return result
+
+
+def period_difference(annual_data, early_years, late_years):
+    """Return late minus early period means, preserving non-year coordinates.
+
+    ``early_years`` and ``late_years`` are inclusive (first, last) integer year
+    bounds. Every requested year must appear exactly once. Raises ValueError
+    for reversed bounds or incomplete/duplicate year coordinates. Missing
+    annual values propagate to NaN rather than changing a period's coverage.
+    Both means use the same input grid; exact coordinate alignment is checked
+    before subtraction. Output units are the same anomaly-difference units.
+    """
+    if "year" not in annual_data.dims or annual_data.sizes["year"] == 0:
+        raise ValueError("A nonempty year dimension is required")
+    if not annual_data.get_index("year").is_unique:
+        raise ValueError("Duplicate years")
+    periods = []
+    for bounds in (early_years, late_years):
+        if len(bounds) != 2 or any(not isinstance(year, (int, np.integer)) for year in bounds):
+            raise ValueError("Year bounds must be two integers")
+        first, last = bounds
+        if first > last:
+            raise ValueError("Year bounds must be ordered")
+        requested = np.arange(first, last + 1)
+        if not np.isin(requested, annual_data.year.values).all():
+            raise ValueError(f"Missing required years in {first}–{last}")
+        selected = annual_data.sel(year=requested)
+        periods.append(selected.mean("year", skipna=False))
+    early, late = xr.align(*periods, join="exact")
+    result = late - early
+    result.attrs = dict(annual_data.attrs)
+    result.attrs["long_name"] = f"Mean anomaly difference: {late_years} minus {early_years}"
+    return result
